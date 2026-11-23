@@ -69,11 +69,15 @@ services:
   garage:
     image: dxflrs/garage:v2.5.0
     environment:
+      GARAGE_RPC_SECRET: "${GARAGE_RPC_SECRET}"
       GARAGE_DEFAULT_ACCESS_KEY: "${GARAGE_ACCESS_KEY}"
       GARAGE_DEFAULT_SECRET_KEY: "${GARAGE_SECRET_KEY}"
       GARAGE_DEFAULT_BUCKET: "default-bucket"
 
     command: ["/garage", "server", "--single-node", "--default-bucket"]
+
+    ports:
+      - 3900:3900
 
     volumes:
       - ./garage/garage.toml:/etc/garage.toml:ro
