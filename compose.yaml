@@ -78,6 +78,7 @@ services:
 
     ports:
       - 3900:3900
+      - 3902:3902
 
     volumes:
       - ./garage/garage.toml:/etc/garage.toml:ro
