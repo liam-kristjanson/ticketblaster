@@ -22,6 +22,8 @@ services:
       - JWT_SECRET=secret
       - FRONT_ORIGIN=http://frontend
       - STORAGE_CONNECTION_STRING=http://storage:3000
+      - GARAGE_KEY_ID="${BACKEND_GARAGE_KEY_ID}"
+      - GARAGE_SECRET_KEY="${BACKEND_GARAGE_SECRET_KEY}"
     develop:
       watch:
         - path: ./backend

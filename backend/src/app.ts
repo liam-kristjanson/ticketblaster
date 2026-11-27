@@ -68,6 +68,7 @@ app.post("/host/tickets", ticketController.createEventTickets);
 app.post("/host/venue", venueController.createVenue);
 app.get("/host/my-venues", venueController.getMyVenues);
 app.delete("/host/venue", venueController.hostDeleteVenue);
-app.post("/host/venue/update", venueController.hostUpdateVenue)
+app.post("/host/venue/update", venueController.hostUpdateVenue);
+app.post("/host/event/image", eventController.updateEventImage);
 
 export default app;

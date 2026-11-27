@@ -4,10 +4,11 @@ import { ObjectId } from "mongodb";
 import Ticket from "../models/Ticket";
 import Venue from "../models/Venue";
 import User from "../models/User";
+import busboy from "busboy";
 
 export async function createEvent(req: Request, res: Response) {
 
-    if (!['admin', 'host'].includes(req.user?.role)) {
+    if (!['admin', 'host'].includes(req.user?.role ?? '')) {
         res.status(401).json({error: "401: Unauthorized"});
     }
 
@@ -32,7 +33,7 @@ export async function createEvent(req: Request, res: Response) {
         let title = req.body.title;
         let venue = req.body.venue
         let startTime = new Date(req.body.startTime);
-        let owner = new ObjectId(req.user.id);
+        let owner = new ObjectId(req.user?.id);
 
         if (isNaN(startTime.getTime())) {
             res.status(400).json({error: "Invalid date format for startDate"});
@@ -40,7 +41,7 @@ export async function createEvent(req: Request, res: Response) {
         }
 
         const newEvent = new Event({title, venue, startTime, owner})
-        if (matchedVenue.image) {
+        if (matchedVenue?.image) {
             newEvent.image = matchedVenue.image;
         }
         await newEvent.save();
@@ -122,4 +123,80 @@ export async function getMyEvents(req: Request, res: Response) {
             res.status(401).json({error: "401: Unauthorized"});
             return;
     }
+}
+
+export async function updateEventImage(req: Request, res: Response) {
+    console.log("Recieved request to update event image.")
+    //temp: just buffer the image to ensure it's recieved and return 200
+
+    if (!req.query.id || typeof req.query.id != "string" || !ObjectId.isValid(req.query.id)) {
+        res.status(400).json({error: "Invalid venue id."});
+        return;
+    }
+
+    const matchedEvent = await Event.findById(req.query.id).populate<{owner: User}>('owner');
+
+    if (!matchedEvent || matchedEvent.owner.id !== req.user?.id) {
+        res.status(400).json({error: "Invalid venue id."});
+        return;
+    }
+
+    const bb = busboy({
+        headers: req.headers,
+        limits: {fileSize: 10 * 1024 * 1024, files: 1}
+    });
+
+    const files: { filename: string | undefined; buffer: Buffer<ArrayBuffer>; }[] = [];
+
+    bb.on('file', (name, fileStream, info) => {
+        const {filename, encoding, mimeType} = info;
+        const chunks: Uint8Array<ArrayBufferLike>[] = []
+
+        console.log("File stream recieved for updateEventImage.\nName: " + name + "\nFilename: " + filename + "\nEncoding: " + encoding + "\nmimeType: " + mimeType);
+
+        if (!filename) {
+            console.log("Submitted file does not have a filename. Rejecting stream.");
+            fileStream.destroy();
+
+        }
+
+        fileStream.on('data', (chunk) => {
+            chunks.push(chunk);
+        });
+
+        fileStream.on('limit', () => {
+            //TODO: Destroy the stream and reject the request.
+            console.log("File " + filename + "has reached size limit");
+            fileStream.destroy();
+            res.status(413).json({error: "File is too large. Please submit a file under 10MB."});
+        })
+
+        fileStream.on('end', () => {
+            if (!fileStream.truncated) {
+                files.push({
+                    filename: filename,
+                    buffer: Buffer.concat(chunks)
+                })
+            }
+        });
+    });
+
+    bb.on('close', () => {
+        //TODO: Add some condition to check upload to storage was successful
+        console.log("Processed files: ", files);
+        res.status(200).json({message: "Upload recieved"});
+        return;
+    });
+
+    bb.on('error', (err) => {
+        console.error(err);
+        res.status(500).json({error: "500: Internal server error"})
+    });
+
+    bb.on('field', (name, val) => {
+        console.log("Got field " + name + ": " + " " + val + "\nthrough updateEventImage")
+    });
+
+    console.log("Piping request to busboy");
+    req.pipe(bb);
 }

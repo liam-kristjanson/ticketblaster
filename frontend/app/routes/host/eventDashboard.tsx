@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from "react";
-import { Button, Container, Image, Modal, Spinner, Table } from "react-bootstrap";
+import { Button, Container, Form, Image, Modal, Spinner, Table } from "react-bootstrap";
 import { Link, Navigate, useLocation, useNavigate } from "react-router"
 import type { ServerMessage, Ticket, TicketEvent } from "types";
 import ServerResponseContainer from "~/components/ServerResopnseContainer";
@@ -25,6 +25,9 @@ export default function EventDashboard() {
     const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
     const [isEventDeleting, setIsEventDeleting] = useState<boolean>(false);
     const [eventDeletionMsg, setEventDeletionMsg] = useState<ServerMessage>(['', 'info'])
+
+    const [isImageSaving, setIsImageSaving] = useState<boolean>(false);
+    const [imageSaveMessage, setImageSaveMessage] = useState<ServerMessage>(["", "info"]);
 
     function handleDeleteEvent() {
         setIsEventDeleting(true);
@@ -85,10 +88,47 @@ export default function EventDashboard() {
         })
     }, [user])
 
+    function handleSaveEventImage(e: React.SubmitEvent<HTMLFormElement>) {
+        console.log("Handling event image save...");
+        e.preventDefault();
+
+        setIsImageSaving(true);
+
+        const formData = new FormData(e.currentTarget);
+
+        fetch(import.meta.env.VITE_SERVER + "/host/event/image?id=" + event._id,
+            {
+                method: "POST",
+                headers: {
+                    "Authorization" : user?.authToken ?? ""
+                },
+                body: formData,
+            }
+        )
+        .then(response => {
+            response.json().then(responseJson => {
+                if (response.ok) {
+                    setImageSaveMessage([responseJson.message ?? "Success", "success"]);
+                } else {
+                    setImageSaveMessage([responseJson.error ?? "An error occured while saving image.", "danger"]);
+                }
+            })
+            .catch(err => {
+                setImageSaveMessage(["An unexpected error occured while saving image", "danger"]);
+            })
+        })
+        .catch(err => {
+            console.error(err);
+            setImageSaveMessage(["An unexpected error occured while saving image", "danger"]);
+        })
+        .finally(() => {
+            setIsImageSaving(false);
+        })
+
+
+    }
+
     return <>
-
-        
-
         <Container>
 
             <Link to="/host">Back to dashboard</Link>
@@ -119,6 +159,30 @@ export default function EventDashboard() {
                 Capacity: {event.venue.capacity}
             </p>
             <hr/>
+
+            <h3>Image</h3>
+
+            <p>
+                {event.image}
+            </p>
+
+            <Form className="mb-3" id="update-event-image-form" onSubmit={(e: React.SubmitEvent<HTMLFormElement>) => {handleSaveEventImage(e)}}>
+                <Form.Group className="mb-3">
+                    <Form.Label>Update Image</Form.Label>
+                    <Form.Control type="file" name="event-img" multiple={false} accept=".png, .jpg, .jpeg"/>
+                </Form.Group>
+
+                
+                {isImageSaving ? <>
+                    <Spinner/>Saving image...
+                </> : <>
+                    <Button variant="primary" className="mb-3" type="submit">Save Image</Button>
+                </>}
+
+                
+
+                {imageSaveMessage && <ServerResponseContainer response={imageSaveMessage}/>}
+            </Form>
 
             <h3>Tickets:</h3>
             <Table striped bordered hover>
