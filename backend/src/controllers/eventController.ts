@@ -5,6 +5,7 @@ import Ticket from "../models/Ticket";
 import Venue from "../models/Venue";
 import User from "../models/User";
 import busboy from "busboy";
+import { putObject } from "../storage";
 
 export async function createEvent(req: Request, res: Response) {
 
@@ -146,7 +147,7 @@ export async function updateEventImage(req: Request, res: Response) {
         limits: {fileSize: 10 * 1024 * 1024, files: 1}
     });
 
-    const files: { filename: string | undefined; buffer: Buffer<ArrayBuffer>; }[] = [];
+    const files: { filename: string | undefined; mimeType: string | undefined; buffer: Buffer<ArrayBuffer>; }[] = [];
 
     bb.on('file', (name, fileStream, info) => {
         const {filename, encoding, mimeType} = info;
@@ -175,15 +176,22 @@ export async function updateEventImage(req: Request, res: Response) {
             if (!fileStream.truncated) {
                 files.push({
                     filename: filename,
+                    mimeType: mimeType,
                     buffer: Buffer.concat(chunks)
                 })
             }
         });
     });
 
-    bb.on('close', () => {
-        //TODO: Add some condition to check upload to storage was successful
+    bb.on('close', async () => {
+        //TODO: Add some image reprocessing to a consistent size and format (webp?)
         console.log("Processed files: ", files);
+        console.log("Attempting upload to s3 storage...");
+
+        const key = "event-" + matchedEvent.id + ".jpg";
+
+        await putObject(key, files[0].buffer, files[0].mimeType ?? "image/jpeg");
+
         res.status(200).json({message: "Upload recieved"});
         return;
     });
@@ -193,10 +201,5 @@ export async function updateEventImage(req: Request, res: Response) {
         res.status(500).json({error: "500: Internal server error"})
     });
 
-    bb.on('field', (name, val) => {
-        console.log("Got field " + name + ": " + " " + val + "\nthrough updateEventImage")
-    });
-
-    console.log("Piping request to busboy");
     req.pipe(bb);
 }
