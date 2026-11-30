@@ -14,7 +14,7 @@ export default function TicketCard({ticket} : TicketCardProps) {
 
     return (
         <Card className="w-100">
-            <Card.Img variant="top" src={ticket.image ? "/storage/file/" + ticket.image : "/sample-concert.jpg"} className="w-100"/>
+            <Card.Img variant="top" src={ticket.event.image ? import.meta.env.VITE_IMAGE_SOURCE + "/" + ticket.event.image  : "/sample-concert.jpg"} className="w-100"/>
 
             <Card.Body>
                 <Card.Title>

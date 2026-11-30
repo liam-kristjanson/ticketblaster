@@ -7,16 +7,16 @@ import { AuthContext } from "~/context/authContext";
 
 export default function EventDashboard() {
 
-    const event : TicketEvent = useLocation().state?.event;
-
-    if (!event) return <>
-        <h1>Error loading event details! Please try again</h1>
-    </>
-
     const navigate = useNavigate();
 
     const { user } = useContext(AuthContext);
     if (!user) return <Navigate to="/login"/>
+
+    const [event, setEvent] = useState<TicketEvent>(useLocation().state.event);
+
+    if (!event) return <>
+        <h1>Error loading event details! Please try again</h1>
+    </>
 
     const [tickets, setTickets] = useState<Ticket[]>([]);
     const [ticketsLoading, setTicketsLoading] = useState<boolean>(false);
@@ -109,6 +109,9 @@ export default function EventDashboard() {
             response.json().then(responseJson => {
                 if (response.ok) {
                     setImageSaveMessage([responseJson.message ?? "Success", "success"]);
+                    if (responseJson.event) {
+                        setEvent(responseJson.event);
+                    }
                 } else {
                     setImageSaveMessage([responseJson.error ?? "An error occured while saving image.", "danger"]);
                 }
@@ -163,8 +166,10 @@ export default function EventDashboard() {
             <h3>Image</h3>
 
             <p>
-                {event.image}
+                <a href={import.meta.env.VITE_IMAGE_SOURCE + "/" + event.image} target="blank">{event.image}</a>
             </p>
+            
+            <Image src={import.meta.env.VITE_IMAGE_SOURCE + "/" + event.image} width={128} height={128}/>
 
             <Form className="mb-3" id="update-event-image-form" onSubmit={(e: React.SubmitEvent<HTMLFormElement>) => {handleSaveEventImage(e)}}>
                 <Form.Group className="mb-3">

@@ -1,7 +1,4 @@
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { configDotenv } from "dotenv";
-
-configDotenv();
 
 console.log("ENV FROM STORAGE: ")
 console.log(process.env);

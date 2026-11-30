@@ -6,6 +6,7 @@ import Venue from "../models/Venue";
 import User from "../models/User";
 import busboy from "busboy";
 import { putObject } from "../storage";
+import { createHash } from "node:crypto"
 
 export async function createEvent(req: Request, res: Response) {
 
@@ -185,15 +186,26 @@ export async function updateEventImage(req: Request, res: Response) {
 
     bb.on('close', async () => {
         //TODO: Add some image reprocessing to a consistent size and format (webp?)
-        console.log("Processed files: ", files);
-        console.log("Attempting upload to s3 storage...");
+        try {
+            console.log("Processed files: ", files);
+            console.log("Attempting upload to s3 storage...");
 
-        const key = "event-" + matchedEvent.id + ".jpg";
+            const hash = createHash("sha256").update(files[0].buffer).digest("hex").slice(0,12);
+            const key = "event-" + matchedEvent.id + "-" + hash + ".jpg";
 
-        await putObject(key, files[0].buffer, files[0].mimeType ?? "image/jpeg");
+            
 
-        res.status(200).json({message: "Upload recieved"});
-        return;
+            await putObject(key, files[0].buffer, files[0].mimeType ?? "image/jpeg");
+            matchedEvent.image = key;
+            await matchedEvent.save();
+
+            res.status(200).json({message: "Upload recieved", event: matchedEvent});
+            return;
+        } catch (err) {
+            console.error("Encountered error while saving event image to storage...");
+            console.error(err);
+            res.status(500).json({error: "500: Internal server error"});
+        }
     });
 
     bb.on('error', (err) => {
