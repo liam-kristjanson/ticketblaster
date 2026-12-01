@@ -6,7 +6,7 @@ import busboy from "busboy";
 
 export async function getMyVenues(req: Request, res: Response) {
 
-    const venues = await Venue.find({owner: req.user.id});
+    const venues = await Venue.find({owner: req.user?.id});
 
     res.json(venues);
 }
@@ -31,7 +31,7 @@ export async function createVenue(req: Request, res: Response) {
         await newVenue.save();
         res.json({message: "New venue saved successfuly"});
 
-    } catch (err) {
+    } catch (err : any) {
         console.error("Error saving new venue: ", err);
 
         if (err.name == 'ValidationError') {
@@ -84,7 +84,6 @@ export async function hostDeleteVenue(req: Request, res: Response) {
     }
 }
 
-//TODO: split this into one route to update text fields, another for image.
 export async function hostUpdateVenue(req: Request, res: Response) {
 
     if (!req.query.id || typeof req.query.id != "string" || !ObjectId.isValid(req.query.id)) {
@@ -100,51 +99,9 @@ export async function hostUpdateVenue(req: Request, res: Response) {
     }
 
     const bb = busboy({headers: req.headers});
-    let fileUploadPromise: Promise<globalThis.Response>;
-    let isFileSubmitted = false;
 
-    bb.on('file', (name, fileStream, info) => {
 
-        const {filename, encoding, mimeType} = info;      
-
-        console.log(
-        `File [${name}]: filename: %j, encoding: %j, mimeType: %j`,
-        filename,
-        encoding,
-        mimeType
-      );
-
-      if (!filename) {
-        console.log("Detected file submitted without filename. Resuming stream.");
-        fileStream.resume()
-        return;
-      }
-
-      const fileExtension = "." + filename.split('.').pop();
-
-      if (![".png", ".jpg", ".jpeg"].includes(fileExtension)) {
-        console.log("Invalid extension detected for file. Recieved " + fileExtension + " rejecting request." );
-        res.status(400).json({error: "Invalid filetype. Please submit a file in .png, .jpg, or .jpeg"});
-        res.end();
-        return;
-      }
-
-      console.log("Uploading file to storage...");
-
-      fileUploadPromise = fetch(process.env.STORAGE_CONNECTION_STRING + "/upload", {
-        method: "POST",
-        headers: {
-            "Content-Type": mimeType,
-            "Ticketblaster-Filename": "venue" + matchedVenue.id + fileExtension
-        },
-        duplex: 'half',
-        body: fileStream
-      } as any) //bypass type check to allow file stream and duplex to be defined in the fetch.
-
-      isFileSubmitted = true;
-    })
-
-    bb.on('field', (name, val, info) => {
+    bb.on('field', (name, val) => {
         console.log(`Field [${name}]: value: %j`, val);
 
         //map fields onto matched venue document.
@@ -164,32 +121,9 @@ export async function hostUpdateVenue(req: Request, res: Response) {
     });
 
     bb.on('close', async () => {
-      console.log('Done parsing form!');
-      //res.writeHead(303, { Connection: 'close', Location: '/' });
-      //res.end();
-
       try {
-        if (isFileSubmitted) {
-            let fileUploadResponse = await fileUploadPromise;
-
-            if (fileUploadResponse.ok) {
-                let fileUploadJson = await fileUploadResponse.json();
-                console.log("Recieved OK response from storage service: ", fileUploadJson);
-                
-                if (fileUploadJson.fileName) {
-                    matchedVenue.image = fileUploadJson.fileName;
-                    await matchedVenue.save();
-                    res.status(200).json({message: "Venue updated successfuly.", venue: matchedVenue});
-                } else {
-                    throw new Error("Did not recieve filename from storage service despite OK response.");
-                }
-            } else {
-                throw new Error("Recieved non-OK response from storage service in response to venue image upload");
-            }
-        } else {
-            await matchedVenue.save();
-            res.status(200).json({message: "Venue updated successfuly.", venue: matchedVenue})
-        }
+        await matchedVenue.save();
+        res.status(200).json({message: "Venue updated successfuly.", venue: matchedVenue})
       } catch (err) {
         console.error(err);
         res.status(500).json({error: "500: Internal server error"});

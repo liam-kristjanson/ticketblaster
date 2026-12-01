@@ -81,14 +81,6 @@ export default function EditVenueModal({venue, onHide, show} : EditVenueModalPro
                         {/* <Form.Control type="number" value={venueCapacity} onChange={(e) => {setVenueCapacity(parseInt(e.target.value))}}/> */}
                         <Form.Control disabled={isLoading} defaultValue={venue.capacity} type="number" name="capacity"/>
                     </Form.Group>
-
-                    <Form.Group>
-                        <Form.Label>
-                            Image
-                        </Form.Label>
-
-                        <Form.Control disabled={isLoading} type="file" name="venue-photo" multiple={false} accept=".png, .jpg, .jpeg"/>
-                    </Form.Group>
                 </Form>
 
                 {serverMsg && <ServerResponseContainer response={serverMsg}/>}
