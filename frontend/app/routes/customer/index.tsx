@@ -113,31 +113,35 @@ export default function CustomerIndex() {
                     <h1 className="text-primary">Upcoming Events</h1>
                 </Row>
 
-                <Carousel>
-                    {/* <Carousel.Item>
-                        <Image src="/sample-concert-2to1.jpg" fluid/>
-                        <Carousel.Caption>
-                            <h3>Event 1</h3>
-                        </Carousel.Caption>
-                    </Carousel.Item>
-
-                    <Carousel.Item>
-                        <Image src="/sample-concert-2to1.jpg" fluid/>
-                        <Carousel.Caption>
-                            <h3>Event 2</h3>
-                        </Carousel.Caption>
-                    </Carousel.Item> */}
-
-                    {events.map(event => (
-                        <Carousel.Item key={event._id}>
-                            <Image className="w-100" src={event.image ? "/storage/file/" + event.image : "/sample-concert-2to1.jpg"} fluid/>
+                <Row>
+                    <Col>
+                    <Carousel>
+                        {/* <Carousel.Item>
+                            <Image src="/sample-concert-2to1.jpg" fluid/>
                             <Carousel.Caption>
-                                <a className="hover-pointer" onClick={() => {navigate("event", {state:{event}})}}><h1 className="text-decoration-underline text-light">{event.title}</h1></a>
-                                <p>This is the description for the event</p> 
+                                <h3>Event 1</h3>
                             </Carousel.Caption>
                         </Carousel.Item>
-                    ))}
-                </Carousel>
+
+                        <Carousel.Item>
+                            <Image src="/sample-concert-2to1.jpg" fluid/>
+                            <Carousel.Caption>
+                                <h3>Event 2</h3>
+                            </Carousel.Caption>
+                        </Carousel.Item> */}
+
+                        {events.map(event => (
+                            <Carousel.Item key={event._id}>
+                                <Image className="d-block w-100" height="auto" src={event.image ? import.meta.env.VITE_IMAGE_SOURCE + "/" + event.image : "/sample-concert-2to1.jpg"}/>
+                                <Carousel.Caption>
+                                    <a className="hover-pointer" onClick={() => {navigate("event", {state:{event}})}}><h1 className="text-decoration-underline text-dark">{event.title}</h1></a>
+                                    <p className="text-dark">{new Date(event.startTime).toLocaleString() + ", " + event.venue.name + ", " + event.venue.address}</p> 
+                                </Carousel.Caption>
+                            </Carousel.Item>
+                        ))}
+                    </Carousel>
+                    </Col>
+                </Row>
             </Container>
         </>
     )

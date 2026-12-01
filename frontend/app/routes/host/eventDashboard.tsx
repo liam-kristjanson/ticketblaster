@@ -169,7 +169,7 @@ export default function EventDashboard() {
                 <a href={import.meta.env.VITE_IMAGE_SOURCE + "/" + event.image} target="blank">{event.image}</a>
             </p>
             
-            <Image src={import.meta.env.VITE_IMAGE_SOURCE + "/" + event.image} width={128} height={128}/>
+            <Image src={import.meta.env.VITE_IMAGE_SOURCE + "/" + event.image} width={480} height={320}/>
 
             <Form className="mb-3" id="update-event-image-form" onSubmit={(e: React.SubmitEvent<HTMLFormElement>) => {handleSaveEventImage(e)}}>
                 <Form.Group className="mb-3">
