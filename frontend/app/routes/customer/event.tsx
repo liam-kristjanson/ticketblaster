@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from "react";
-import { Button, Container, Spinner, Table } from "react-bootstrap";
-import { useLocation, useNavigate } from "react-router";
+import { Button, Col, Container, Image, Row, Spinner, Table } from "react-bootstrap";
+import { Link, useLocation, useNavigate } from "react-router";
 import { type ServerMessage, type Ticket, type TicketEvent } from "types";
 import ServerResponseContainer from "~/components/ServerResopnseContainer";
 import { AuthContext } from "~/context/authContext";
@@ -72,6 +72,19 @@ export default function Event() {
     return (
         <>
             <Container>
+
+                <Link to="/customer">Back to Dashboard</Link>
+
+                <Row className="justify-content-center">
+                    <Col lg={8} xl={6}>
+                        <Image src={
+                            event.image ? import.meta.env.VITE_IMAGE_SOURCE + "/" + event.image : "/sample-concert-2to1.jpg"
+                        }
+                            className="w-100"
+                        />
+                    </Col>
+                </Row>
+
                 <h1 className="text-primary">Event details: {event.title}</h1>
 
                 <p>

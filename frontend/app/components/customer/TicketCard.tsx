@@ -18,7 +18,7 @@ export default function TicketCard({ticket} : TicketCardProps) {
 
             <Card.Body>
                 <Card.Title>
-                    Ticket for {ticket.event?.title ?? "Unknown"}
+                    {ticket.event?.title ?? "Unknown"}
                 </Card.Title>
 
                 <Card.Text>

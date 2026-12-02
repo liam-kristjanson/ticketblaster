@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
 import { Button, Container, Form, Row, Spinner } from "react-bootstrap";
-import { useLocation } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { type MessageType, type Ticket } from "types";
 import ServerMessageContainer from "~/components/ServerMessageContainer";
 import { AuthContext } from "~/context/authContext";
@@ -10,6 +10,8 @@ export default function Checkout() {
     const { state } = useLocation();
     const { user } = useContext(AuthContext);
     const ticket = state.ticket as Ticket;
+
+    const navigate = useNavigate();
 
     const [firstName, setFirstName] = useState<string>("");
     const [lastName, setLastName] = useState<string>("");
@@ -57,8 +59,7 @@ export default function Checkout() {
                 console.log(responseJson);
 
                 if (response.ok) {
-                    setMsg(responseJson.message ?? "Success");
-                    setMsgType("success");
+                    showPurchaseConfirmedAlert(responseJson.message ?? "Success.")
                 } else {
                     setMsg(responseJson.error ?? "An unexpected error occured while processing request");
                     setMsgType("danger");
@@ -73,8 +74,19 @@ export default function Checkout() {
         })
     }
 
+    function showPurchaseConfirmedAlert(message: string) {
+        if (confirm(message + "\nWould you like to purchase another ticket for this event?")) {
+            navigate('/customer/event', {state:{event: ticket.event}});
+        } else {
+            navigate('customer');
+        }
+    }
+
     return <>
         <Container>
+
+            <Link className="mb-3"  to="/customer/event" state={{event: ticket.event}}>Back to event</Link>
+
             <h1 className="text-primary">Checkout</h1>
             <hr/>
 
@@ -87,7 +99,7 @@ export default function Checkout() {
             </p>
 
             <p>
-                Location: {ticket.event?.venue}
+                Location: {ticket.event?.venue.name}
             </p>
 
             <p>
