@@ -11,6 +11,7 @@ interface Ticket extends Document {
     price: string;
     purchaseTime: Date;
     image?: string;
+    holdExpires?: Date;
 }
 
 const ticketSchema = new Schema<Ticket>({
@@ -21,7 +22,8 @@ const ticketSchema = new Schema<Ticket>({
     owner: {type: Schema.Types.ObjectId, required: false, ref: 'User'},
     price: {type: String, required: false},
     purchaseTime: {type: Date, required: false},
-    image: {type: String, required: false}
+    image: {type: String, required: false},
+    holdExpires: {type: Date, required: false}
 });
 
 const Ticket = mongoose.model<Ticket>('Ticket', ticketSchema);

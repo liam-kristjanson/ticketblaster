@@ -4,6 +4,8 @@ import Event from "../models/Event";
 import { ObjectId } from "mongodb";
 import * as z from 'zod';
 
+const TICKET_HOLD_TIME = 2 * 60 * 1000 //2 minutes
+
 export async function getAdminTickets(req: Request, res: Response) {
 
     const tickets = await Ticket.find().populate('event').exec();
@@ -20,7 +22,7 @@ export async function getHostTickets(req: Request, res: Response) {
 
         const matchedEvent = await Event.findById(req.query.eventId);
 
-        if (matchedEvent?.owner.toString() !== req.user.id) {
+        if (matchedEvent?.owner.toString() !== req.user?.id) {
             console.log("Rejected host tickets request due to mismatched user id and event owner id");
             res.status(401).json({error: "401: Unauthorized"});
             return;
@@ -196,6 +198,7 @@ export async function purchaseTicket(req: Request, res: Response) {
     matchedTicket.status = "sold"
     matchedTicket.owner = new ObjectId(req.user.id);
     matchedTicket.purchaseTime = new Date(Date.now());
+    matchedTicket.holdExpires = undefined;
 
     await matchedTicket.save();
 
@@ -207,7 +210,7 @@ export async function getMyTickets(req: Request, res: Response) {
         res.status(401).json({error: "401: Unauthorized"});
     }
 
-    const matchedTickets = await Ticket.find({owner: req.user.id}).populate('event').populate('owner').exec();
+    const matchedTickets = await Ticket.find({owner: req.user?.id}).populate('event').populate('owner').exec();
 
     res.status(200).json(matchedTickets);
 }
@@ -231,6 +234,7 @@ export async function holdTicket(req: Request, res: Response) {
     }
 
     matchedTicket.status = "hold";
+    matchedTicket.holdExpires = new Date(Date.now() + TICKET_HOLD_TIME)
     await matchedTicket.save();
 
     res.status(200).json({message: "Ticket placed on hold", ticket: matchedTicket});

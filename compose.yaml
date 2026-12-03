@@ -35,6 +35,7 @@ services:
       - cache
     networks:
       - ticketblaster-net
+    command: node dist/server.js
   
   database:
     image: mongo:8
@@ -86,6 +87,16 @@ services:
 
     networks:
       - ticketblaster-net
+
+  worker:
+    build: ./backend
+    environment:
+      - DB_CONNECTION_STRING=mongodb://database:27017/
+    command: node dist/workers/worker.js
+
+    networks:
+      - ticketblaster-net
+    
 
 volumes:
   mongo-data:
